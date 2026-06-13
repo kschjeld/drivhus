@@ -19,11 +19,17 @@ type ErrorResponse struct {
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 
-	// (POST /open/{valve}/{duration})
-	PostOpenValveDuration(c *gin.Context, valve int, duration int)
+	// (GET /sensors)
+	GetSensors(c *gin.Context)
+
+	// (GET /sensors/{sensor}/sense)
+	GetSensorsSensorSense(c *gin.Context, sensor int)
 
 	// (GET /valves)
 	GetValves(c *gin.Context)
+
+	// (POST /valves/{valve}/open/{duration})
+	PostValvesValveOpenDuration(c *gin.Context, valve int, duration int)
 }
 
 // ServerInterfaceWrapper converts contexts to parameters.
@@ -35,8 +41,59 @@ type ServerInterfaceWrapper struct {
 
 type MiddlewareFunc func(c *gin.Context)
 
-// PostOpenValveDuration operation middleware
-func (siw *ServerInterfaceWrapper) PostOpenValveDuration(c *gin.Context) {
+// GetSensors operation middleware
+func (siw *ServerInterfaceWrapper) GetSensors(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetSensors(c)
+}
+
+// GetSensorsSensorSense operation middleware
+func (siw *ServerInterfaceWrapper) GetSensorsSensorSense(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "sensor" -------------
+	var sensor int
+
+	err = runtime.BindStyledParameterWithOptions("simple", "sensor", c.Param("sensor"), &sensor, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter sensor: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetSensorsSensorSense(c, sensor)
+}
+
+// GetValves operation middleware
+func (siw *ServerInterfaceWrapper) GetValves(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetValves(c)
+}
+
+// PostValvesValveOpenDuration operation middleware
+func (siw *ServerInterfaceWrapper) PostValvesValveOpenDuration(c *gin.Context) {
 
 	var err error
 	_ = err
@@ -66,20 +123,7 @@ func (siw *ServerInterfaceWrapper) PostOpenValveDuration(c *gin.Context) {
 		}
 	}
 
-	siw.Handler.PostOpenValveDuration(c, valve, duration)
-}
-
-// GetValves operation middleware
-func (siw *ServerInterfaceWrapper) GetValves(c *gin.Context) {
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		middleware(c)
-		if c.IsAborted() {
-			return
-		}
-	}
-
-	siw.Handler.GetValves(c)
+	siw.Handler.PostValvesValveOpenDuration(c, valve, duration)
 }
 
 // GinServerOptions provides options for the Gin server.
@@ -109,6 +153,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 		ErrorHandler:       errorHandler,
 	}
 
-	router.POST(options.BaseURL+"/open/:valve/:duration", wrapper.PostOpenValveDuration)
+	router.GET(options.BaseURL+"/sensors", wrapper.GetSensors)
+	router.GET(options.BaseURL+"/sensors/:sensor/sense", wrapper.GetSensorsSensorSense)
 	router.GET(options.BaseURL+"/valves", wrapper.GetValves)
+	router.POST(options.BaseURL+"/valves/:valve/open/:duration", wrapper.PostValvesValveOpenDuration)
 }

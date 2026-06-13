@@ -27,7 +27,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /open/{valve}/{duration}:
+  /valves/{valve}/open/{duration}:
     post:
       parameters:
         - in: path
@@ -55,6 +55,66 @@ paths:
                   message:
                     type: string
                     example: "Valve 0 opened for 10 seconds"
+        '400':
+          description: client error response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: internal error response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /sensors:
+    get:
+      responses:
+        '200':
+          description: normal response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 0
+                    description:
+                      type: string
+                      example: "Valve 1"
+        '500':
+          description: internal error response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /sensors/{sensor}/sense:
+    get:
+      parameters:
+        - in: path
+          name: sensor
+          required: true
+          schema:
+            type: integer
+            example: 0
+            description: first sensor is 0, second sensor is 1, ..
+      responses:
+        '200':
+          description: normal response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Valve 0 opened for 10 seconds"
+                  reading:
+                    type: number
+                    example: 23.5
         '400':
           description: client error response
           content:
